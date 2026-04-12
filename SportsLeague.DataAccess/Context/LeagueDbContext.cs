@@ -15,7 +15,8 @@ namespace SportsLeague.DataAccess.Context
         public DbSet<Tournament> Tournaments => Set<Tournament>();
         public DbSet<Referee> Referees => Set<Referee>();
         public DbSet<TournamentTeam> TournamentTeams => Set<TournamentTeam>();
-
+        public DbSet<Sponsor> Sponsors => Set<Sponsor>();
+        public DbSet<TournamentSponsor> TournamentSponsors => Set<TournamentSponsor>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -40,8 +41,13 @@ namespace SportsLeague.DataAccess.Context
                       .IsRequired(false);
                 entity.HasIndex(t => t.Name)
                       .IsUnique();
-            });
 
+            });
+            // --- Sponsor Configuration ---
+            modelBuilder.Entity<Sponsor>(entity =>
+            {
+                entity.HasIndex(s => s.Name).IsUnique();
+            });
             // ── Player Configuration ──
             modelBuilder.Entity<Player>(entity =>
             {
@@ -140,6 +146,35 @@ namespace SportsLeague.DataAccess.Context
 
                 // Índice único compuesto: un equipo solo una vez por torneo
                 entity.HasIndex(tt => new { tt.TournamentId, tt.TeamId })
+                      .IsUnique();
+            });
+            // --- TournamentSponsor Configuration ---
+            modelBuilder.Entity<TournamentSponsor>(entity =>
+            {
+                entity.HasKey(ts => ts.Id);
+                entity.Property(ts => ts.CreatedAt)
+                      .IsRequired();
+                entity.Property(ts => ts.UpdatedAt)
+                      .IsRequired(false);
+                // Configuración del monto del contrato (18 dígitos en total, 2 decimales)
+                entity.Property(ts => ts.ContractAmount)
+                      .HasPrecision(18, 2)
+                      .IsRequired();
+
+                // Relación con Tournament
+                entity.HasOne(ts => ts.Tournament)
+                      .WithMany()
+                      .HasForeignKey(ts => ts.TournamentId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // Relación con Sponsor
+                entity.HasOne(ts => ts.Sponsor)
+                      .WithMany()
+                      .HasForeignKey(ts => ts.SponsorId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // Índice único compuesto: un patrocinador solo una vez por torneo
+                entity.HasIndex(ts => new { ts.TournamentId, ts.SponsorId })
                       .IsUnique();
             });
         }
